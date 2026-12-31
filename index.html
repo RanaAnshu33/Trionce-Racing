@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Trionce Racing</title>
+<link rel="stylesheet" href="css/style.css">
+<link rel="icon" types="iamge/png" href="supercar.png">
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<canvas id="view"></canvas>
+
+<div id="hud" class="hidden">
+  <button id="btn-pause" class="panel" aria-label="Pause"><b></b><b></b></button>
+  <div id="raceinfo" class="panel">
+    <div><span id="poslabel">POS.</span> <em id="pos">1/6</em></div>
+    <div><span id="laplabel">LAP</span> <em id="lap">1/1</em></div>
+    <div id="time">00:00.00</div>
+  </div>
+  <div id="progress"><i id="progressfill"></i><s style="left:25%"></s><s style="left:50%"></s><s style="left:75%"></s></div>
+  <div id="speedo" class="panel"><small>KM/H</small><strong id="speed">0</strong><span class="gearbox">GEAR <b id="gear">1</b></span><div class="bar"><i id="speedbar"></i></div></div>
+  <canvas id="minimap" width="200" height="200"></canvas>
+
+  <div id="steering">
+    <div id="wheel" aria-label="Steering wheel">
+      <svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="42" fill="none" stroke="#3b3f47" stroke-width="11"/><path d="M11 46 L43 50 M89 46 L57 50 M50 58 L50 90" stroke="#3b3f47" stroke-width="10"/><circle cx="50" cy="51" r="10" fill="#565b66"/></svg>
+    </div>
+    <div id="arrows">
+      <button data-control="left" aria-label="Steer left">&#9664;</button>
+      <button data-control="right" aria-label="Steer right">&#9654;</button>
+    </div>
+  </div>
+  <div id="shifter"><button id="shift-down" aria-label="Shift down">&#9660;</button><button id="shift-up" aria-label="Shift up">&#9650;</button></div>
+  <button id="nos" data-control="nitro" aria-label="Nitro boost"><span></span>NOS</button>
+  <button id="brake" class="pedal" data-control="brake"><span class="grip"></span>BRAKE</button>
+  <button id="gas" class="pedal" data-control="gas"><span class="chev">&#x2303;<br>&#x2303;<br>&#x2303;</span>RACE</button>
+
+  <div id="runbar" class="panel">
+    <div><small>Distance</small><b id="h-distance">0 m</b><i id="h-distscore">+0 pts</i></div>
+    <div><small>Score</small><b id="h-score">0</b></div>
+    <div><small>Coins</small><b id="h-coins" class="gold">0</b></div>
+    <div><small>Overtakes</small><b id="h-passes">0</b></div>
+    <div><small>Rank</small><b id="h-rank">-</b><i id="h-tier">Bronze</i></div>
+  </div>
+  <div id="popups" aria-live="polite"></div>
+  <div id="route"><b id="routename"></b><span id="routeinfo"></span></div>
+  <div id="chooser" class="hidden">
+    <button data-choice="-1"><i>&#8592;</i><span></span></button>
+    <button data-choice="0"><i>&#8593;</i><span></span></button>
+    <button data-choice="1"><i>&#8594;</i><span></span></button>
+  </div>
+  <div id="toast"></div>
+  <div id="countdown"></div>
+  <div id="wrongway" class="hidden">WRONG WAY</div>
+  <div id="driftlabel" class="hidden">DRIFT!</div>
+</div>
+
+<section id="loading" class="screen center"><h2>Loading &hellip;</h2></section>
+
+<section id="settings" class="screen hidden">
+  <div class="dash">
+    <header><h2>Settings</h2><span id="set-status" role="status"></span></header>
+    <div id="set-tabs" class="tabs" role="tablist"></div>
+    <div id="set-body"></div>
+    <footer><button id="set-back">Back</button><button id="set-reset">Reset to Default</button><button id="set-apply" class="primary">Apply Settings</button></footer>
+  </div>
+</section>
+
+<section id="menu" class="screen hidden">
+  <header><h1>TRIONCE <span>RACING</span></h1><p>Every junction is your choice.</p><div class="player">Driver <b id="playername"></b><small id="playerstats"></small></div></header>
+  <nav>
+    <button id="btn-start" class="primary">Start Race</button>
+    <button id="btn-roads">Select Road</button>
+    <button id="btn-circuit">Circuit Race</button>
+    <button id="btn-cars">Select Car</button>
+    <button id="btn-garage">Garage</button>
+    <button id="btn-board">Leaderboard</button>
+    <button id="btn-settings">Settings</button>
+  </nav>
+</section>
+
+<section id="cars" class="screen hidden">
+  <header class="carbar"><h2>Select Your Car</h2><button id="cars-back" class="chip">Back</button></header>
+  <div id="carstage">
+    <div id="cartitle" aria-live="polite"><small id="carkind"></small><h3 id="carname"></h3><p id="carabout"></p></div>
+    <button id="car-prev" class="arrow" aria-label="Previous car">&#9664;</button>
+    <button id="car-next" class="arrow" aria-label="Next car">&#9654;</button>
+    <p class="hint">Drag to turn the car</p>
+  </div>
+  <div id="carpanel">
+    <div id="carlist" role="radiogroup" aria-label="Cars"></div>
+    <div class="carfoot">
+      <div id="carstats"></div>
+      <div class="actions"><button id="car-select" class="primary">Select Car</button><button id="car-race">Start Race</button></div>
+    </div>
+  </div>
+</section>
+
+<section id="garage" class="screen hidden sheet">
+  <h2>Garage</h2><div id="garagestats"></div>
+  <label>Paint</label><div id="paints" class="row"></div>
+  <label>Rims</label><div id="rims" class="row"></div>
+  <button id="underglow" class="chip"></button>
+  <button class="back primary">Done</button>
+</section>
+
+<section id="tracks" class="screen hidden sheet">
+  <h2>Circuit Race</h2><div id="envlist" class="grid"></div>
+  <label>Laps</label><div id="laps" class="row"></div>
+  <label>Rivals</label><div id="diffs" class="row"></div>
+  <button id="btn-go" class="primary">Go!</button>
+  <button class="back">Back</button>
+</section>
+
+<section id="roads" class="screen hidden">
+  <div class="roadcard">
+    <header><h2>Road Selection</h2><button id="roads-back" class="chip">Back</button></header>
+    <div id="roadlist" role="radiogroup" aria-label="Roads"></div>
+    <p id="roadabout"></p>
+    <div class="actions"><button id="road-select">Select Road</button><button id="road-race" class="primary">Start Race</button></div>
+  </div>
+</section>
+
+<section id="pause" class="screen hidden center dim">
+  <h2>Paused</h2>
+  <button id="btn-resume" class="primary">Resume</button>
+  <button id="btn-restart">Restart Race</button>
+  <button id="btn-endrun">End Run &amp; Save Score</button>
+  <button id="btn-pause-settings">Settings</button>
+  <button id="btn-quit">Main Menu</button>
+</section>
+
+<section id="finish" class="screen hidden dim">
+  <div id="confetti"></div>
+  <div class="resultcard">
+    <header>
+      <div class="banner" id="banner">FINISH</div>
+      <svg class="trophy" viewBox="0 0 100 100" aria-hidden="true"><path fill="#ffc531" stroke="#a86b00" stroke-width="2" d="M28 10h44v24c0 15-10 26-18 28v12h12v8H34v-8h12V62c-8-2-18-13-18-28z"/><path fill="none" stroke="#ffc531" stroke-width="6" d="M28 18H14c0 17 8 24 18 24M72 18h14c0 17-8 24-18 24"/><rect x="28" y="82" width="44" height="10" rx="2" fill="#7a4d00"/></svg>
+      <div class="completed" id="completed">RACE COMPLETED!</div>
+      <div id="newbest" class="hidden">New Personal Best</div>
+      <p id="finishmsg"></p>
+    </header>
+    <div class="resultmain">
+      <div class="final"><div><small>FINAL SCORE</small><strong id="r-final">0</strong></div><div><small>CURRENT RANK</small><strong id="r-rank">-</strong><span id="r-tier"></span></div></div>
+      <div class="results"><div><small id="poscaption">POSITION</small><strong id="finalpos"></strong></div><div><small>TIME</small><strong id="finaltime"></strong></div></div>
+      <table><tbody id="breakdown"></tbody></table>
+    </div>
+    <div class="endbuttons">
+      <button id="btn-continue">Keep Driving</button>
+      <button id="btn-again" class="primary">Play Again</button>
+      <button id="btn-finish-board">Leaderboard</button>
+      <button id="btn-menu">Main Menu</button>
+    </div>
+  </div>
+</section>
+
+<section id="board" class="screen hidden">
+  <div class="boardcard">
+    <header><h2>Leaderboard</h2><button id="board-back" class="chip">Back</button></header>
+    <div id="board-tabs" class="tabs" role="tablist">
+      <button data-period="daily" role="tab">Daily</button><button data-period="weekly" role="tab">Weekly</button><button data-period="all" role="tab">All-time</button>
+    </div>
+    <p id="board-me"></p>
+    <div id="podium"></div>
+    <table id="board-table"><thead><tr><th>#</th><th>Player</th><th>Score</th><th>Coins</th><th>Distance</th></tr></thead><tbody id="board-rows"></tbody></table>
+    <p id="board-empty"></p>
+    <p id="board-source"></p>
+  </div>
+</section>
+
+<div id="rotate">Turn your phone sideways for the best view</div>
+
+<script src="js/config.js"></script>
+<script src="js/roads.js"></script>
+<script src="js/score.js"></script>
+<script src="js/leaderboard.js"></script>
+<script src="js/settings.js"></script>
+<script src="js/profile.js"></script>
+<script src="js/panels.js"></script>
+<script src="js/track.js"></script>
+<script src="js/physics.js"></script>
+<script src="js/race.js"></script>
+<script src="js/carModel.js"></script>
+<script src="js/premiumCars.js"></script>
+<script src="js/world.js"></script>
+<script src="js/effects.js"></script>
+<script src="js/input.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/openroad.js"></script>
+<script src="js/openworld.js"></script>
+<script src="js/roadScenery.js"></script>
+<script src="js/roadSelect.js"></script>
+<script src="js/coins.js"></script>
+<script src="js/session.js"></script>
+<script src="js/online.js"></script>
+<script src="js/ranking.js"></script>
+<script src="js/game.js"></script>
+<script type="module">
+  /* Load Three.js from the CDN, then start. Dynamic import lets us show a clear error. */
+  const load = async () => {
+    const [THREE, composer, render, bloom, shader, output, room] = await Promise.all([
+      import('three'),
+      import('three/addons/postprocessing/EffectComposer.js'),
+      import('three/addons/postprocessing/RenderPass.js'),
+      import('three/addons/postprocessing/UnrealBloomPass.js'),
+      import('three/addons/postprocessing/ShaderPass.js'),
+      import('three/addons/postprocessing/OutputPass.js'),
+      import('three/addons/environments/RoomEnvironment.js')
+    ]);
+    window.THREE = THREE;
+    TR.addons = {
+      EffectComposer: composer.EffectComposer, RenderPass: render.RenderPass, UnrealBloomPass: bloom.UnrealBloomPass,
+      ShaderPass: shader.ShaderPass, OutputPass: output.OutputPass, RoomEnvironment: room.RoomEnvironment
+    };
+    TR.start();
+  };
+  load().catch(err => {
+    console.error(err);
+    TR.ui.show('loading');
+    document.querySelector('#loading h2').textContent =
+      'Could not start the 3D engine. Check your internet connection and that WebGL is enabled, then reload.';
+  });
+</script>
+</body>
+</html>

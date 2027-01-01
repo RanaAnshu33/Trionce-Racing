@@ -4,12 +4,6 @@
 Open `index.html` in a current Chrome, Edge, Firefox or Safari. You need an internet
 connection the first time: Three.js 0.160 is loaded from the jsDelivr CDN.
 
-If your browser or phone will not open it from a folder, serve the folder instead:
-
-    python3 -m http.server 8000
-
-then open http://localhost:8000 (from a phone on the same Wi-Fi, use your computer's IP address).
-
 ## Modes
 - **Start Race** (open road): five roads, with a junction at the end of each. Steer left or right
   near a junction, or tap a sign card, to pick Left, Straight or Right. "Steering assist" on the

@@ -71,19 +71,7 @@ or when you choose **End Run** in the pause menu. Restart and Main Menu keep you
 
 Levels by total points earned: Bronze 0, Silver 2,000, Gold 6,000, Platinum 15,000, Diamond 40,000.
 
-## Shared leaderboard server (optional)
 
-Opened as a file or a static page, the leaderboard holds only players on that device.
-For a shared one, with Node 18 or newer and no packages:
-
-    node server/server.js        # then open http://localhost:8080
-
-Each device connects by itself under its driver name. The server computes each score itself,
-accepts each run once, and rejects results that are impossible for the time played. These are plausibility checks,
-not full anti-cheat: someone who edits the game can still send believable false figures.
-Put it behind HTTPS before making it public. Data is kept in `server/data.json`; back it up.
-
-Tests: `for t in tests/*.test.js; do node $t; done`
 
 ## Selectable roads
 
